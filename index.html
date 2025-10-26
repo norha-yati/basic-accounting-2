@@ -1,0 +1,332 @@
+public AudioClip bgmClip;
+public AudioClip correctClip;
+public AudioClip wrongClip;
+public AudioClip clickClip;
+
+AudioSource musicSource;
+AudioSource sfxSource;
+
+void Awake()
+{
+    if (Instance == null) { Instance = this; DontDestroyOnLoad(gameObject); }
+    else { Destroy(gameObject); return; }
+
+    musicSource = gameObject.AddComponent<AudioSource>();
+    musicSource.loop = true;
+    musicSource.volume = 0.5f;
+
+    sfxSource = gameObject.AddComponent<AudioSource>();
+    sfxSource.loop = false;
+
+    // Load from Resources if not assigned
+    if (bgmClip == null) bgmClip = Resources.Load<AudioClip>("Audio/bgm_loop");
+    if (correctClip == null) correctClip = Resources.Load<AudioClip>("Audio/correct");
+    if (wrongClip == null) wrongClip = Resources.Load<AudioClip>("Audio/wrong");
+    if (clickClip == null) clickClip = Resources.Load<AudioClip>("Audio/click");
+}
+
+void Start()
+{
+    PlayMusic();
+}
+
+public void PlayMusic()
+{
+    if (bgmClip == null) return;
+    musicSource.clip = bgmClip;
+    musicSource.Play();
+}
+
+public void StopMusic() => musicSource.Stop();
+
+public void PlaySFX(string type)
+{
+    AudioClip clip = null;
+    switch (type)
+    {
+        case "correct": clip = correctClip; break;
+        case "wrong": clip = wrongClip; break;
+        case "click": clip = clickClip; break;
+    }
+    if (clip != null) sfxSource.PlayOneShot(clip);
+}
+
+public void SetMusicVolume(float v) => musicSource.volume = Mathf.Clamp01(v);
+public void SetSFXVolume(float v) => sfxSource.volume = Mathf.Clamp01(v);
+      void Awake()
+{
+    Application.targetFrameRate = 60;
+    if (Instance == null) { Instance = this; DontDestroyOnLoad(gameObject); }
+    else { Destroy(gameObject); }
+}
+
+public void LoadScene(string name) => SceneManager.LoadScene(name);
+
+public void StartGameForScene(string sceneName)
+{
+    currentScore = 0;
+    LoadScene(sceneName);
+}
+
+public void AddScore(int amount) => currentScore += amount;
+
+public void ReplayCurrentScene()
+{
+    var active = SceneManager.GetActiveScene().name;
+    LoadScene(active);
+}
+
+public void GoToResults()
+{
+    SaveManager.Instance.RecordResult(SceneManager.GetActiveScene().name, currentScore);
+    LoadScene("ResultScene");
+}
+      public Question(string p, List<string> o, int c, string e = "")
+{
+    prompt = p;
+    options = o;
+    correctIndex = c;
+    explanation = e;
+}
+        int correctIndex;
+System.Action<bool> onAnswered;
+
+public void Setup(Question q, System.Action<bool> onAnsweredCallback)
+{
+    promptText.text = q.prompt;
+    correctIndex = q.correctIndex;
+    this.onAnswered = onAnsweredCallback;
+    feedbackText.text = "";
+    nextButton.gameObject.SetActive(false);
+
+    for (int i = 0; i < optionButtons.Count; i++)
+    {
+        if (i < q.options.Count)
+        {
+            optionButtons[i].gameObject.SetActive(true);
+            optionButtons[i].SetText(q.options[i]);
+            int idx = i;
+            optionButtons[i].SetCallback(() => OnOptionSelected(idx));
+        }
+        else optionButtons[i].gameObject.SetActive(false);
+    }
+}
+
+void OnOptionSelected(int idx)
+{
+    bool correct = (idx == correctIndex);
+    feedbackText.text = correct ? "Correct!" : "Incorrect";
+    feedbackText.color = correct ? Color.green : Color.red;
+    foreach (var b in optionButtons) b.Disable();
+    nextButton.gameObject.SetActive(true);
+    onAnswered?.Invoke(correct);
+}
+      System.Action callback;
+
+void Awake()
+{
+    btn = GetComponent<Button>();
+    if (btn != null) btn.onClick.AddListener(OnClick);
+}
+
+public void SetText(string s) => label.text = s;
+
+public void SetCallback(System.Action cb) => callback = cb;
+
+void OnClick()
+{
+    AudioManager.Instance?.PlaySFX("click");
+    callback?.Invoke();
+}
+
+public void Disable() { if (btn != null) btn.interactable = false; }
+public void Enable() { if (btn != null) btn.interactable = true; }
+      void Start()
+{
+    GenerateQuestions();
+    ShowNext();
+}
+
+void GenerateQuestions()
+{
+    questions = new List<Question>()
+    {
+        new Question("Classify: 'Cash' belongs to which account type?", new List<string>{"Liability","Asset","Revenue","Expense"}, 1),
+        new Question("Classify: 'Accounts Payable' is:", new List<string>{"Asset","Liability","Equity","Expense"}, 1),
+        new Question("Classify: 'Rent Expense' is:", new List<string>{"Expense","Asset","Revenue","Equity"}, 0),
+        new Question("Classify: 'Owner's Capital' is:", new List<string>{"Liability","Asset","Equity","Expense"}, 2),
+        new Question("Classify: 'Service Revenue' is:", new List<string>{"Asset","Liability","Revenue","Expense"}, 2),
+    };
+}
+
+public void ShowNext()
+{
+    if (index >= questions.Count || index >= GameManager.Instance.maxQuestionsPerGame)
+    {
+        EndGame();
+        return;
+    }
+    questionUI.Setup(questions[index], OnAnswered);
+}
+
+void OnAnswered(bool correct)
+{
+    if (correct) { correctCount++; GameManager.Instance.AddScore(10); AudioManager.Instance?.PlaySFX("correct"); }
+    else AudioManager.Instance?.PlaySFX("wrong");
+    index++;
+}
+
+public void OnNextButtonPressed() => ShowNext();
+
+void EndGame()
+{
+    // store score and go to result
+    GameManager.Instance.currentScore = correctCount * 10;
+    GameManager.Instance.GoToResults();
+}
+          void Start()
+{
+    GenerateQuestions();
+    ShowNext();
+}
+
+void GenerateQuestions()
+{
+    questions = new List<Question>()
+    {
+        new Question("Company buys equipment for $5,000 cash. Effect on accounting equation?", new List<string>{"Assets +$5,000; Liabilities +$5,000","Assets unchanged","Assets +$5,000; Assets -$5,000","Liabilities +$5,000; Equity +$5,000"}, 2),
+        new Question("Owner invests $10,000 cash into business. Effect?", new List<string>{"Assets +$10,000; Equity +$10,000","Assets -$10,000; Equity -$10,000","Liabilities +$10,000; Assets +$10,000","No effect"}, 0),
+        new Question("Company pays $1,200 rent in cash. Effect?", new List<string>{"Assets -$1,200; Equity -$1,200","Assets +$1,200; Equity +$1,200","Liabilities -$1,200; Assets -$1,200","Assets -$1,200; Liabilities +$1,200"}, 0),
+        new Question("Company purchases inventory on credit $2,500. Effect?", new List<string>{"Assets +2,500; Liabilities +2,500","Assets -2,500; Equity -2,500","Assets +2,500; Equity +2,500","No effect"}, 0),
+    };
+}
+
+public void ShowNext()
+{
+    if (index >= questions.Count || index >= GameManager.Instance.maxQuestionsPerGame)
+    {
+        EndGame();
+        return;
+    }
+    questionUI.Setup(questions[index], OnAnswered);
+}
+
+void OnAnswered(bool correct)
+{
+    if (correct) { correctCount++; GameManager.Instance.AddScore(10); AudioManager.Instance?.PlaySFX("correct"); }
+    else AudioManager.Instance?.PlaySFX("wrong");
+    index++;
+}
+
+public void OnNextButtonPressed() => ShowNext();
+
+void EndGame()
+{
+    GameManager.Instance.currentScore = correctCount * 10;
+    GameManager.Instance.GoToResults();
+}void Start()
+{
+    GenerateQuestions();
+    ShowNext();
+}
+
+void GenerateQuestions()
+{
+    questions = new List<Question>()
+    {
+        new Question("Record: Owner invests $8,000 cash. Journal entry?", new List<string>{"Debit Cash $8,000; Credit Owner's Capital $8,000","Debit Owner's Capital $8,000; Credit Cash $8,000","Debit Cash $8,000; Credit Revenue $8,000","Debit Expense $8,000; Credit Cash $8,000"}, 0),
+        new Question("Record: Purchased supplies on account $500.", new List<string>{"Debit Supplies $500; Credit Accounts Payable $500","Debit Accounts Payable $500; Credit Supplies $500","Debit Cash $500; Credit Supplies $500","Debit Supplies Expense $500; Credit Cash $500"}, 0),
+        new Question("Record: Performed service and received $1,200 cash.", new List<string>{"Debit Cash $1,200; Credit Service Revenue $1,200","Debit Service Revenue $1,200; Credit Cash $1,200","Debit Accounts Receivable $1,200; Credit Service Revenue $1,200","Debit Cash $1,200; Credit Accounts Payable $1,200"}, 0),
+        new Question("Record: Paid utilities expense $300 cash.", new List<string>{"Debit Utilities Expense $300; Credit Cash $300","Debit Cash $300; Credit Utilities Expense $300","Debit Utilities Expense $300; Credit Accounts Payable $300","Debit Owner Withdrawals $300; Credit Cash $300"}, 0),
+    };
+}
+
+public void ShowNext()
+{
+    if (index >= questions.Count || index >= GameManager.Instance.maxQuestionsPerGame)
+    {
+        EndGame();
+        return;
+    }
+    questionUI.Setup(questions[index], OnAnswered);
+}
+
+void OnAnswered(bool correct)
+{
+    if (correct) { correctCount++; GameManager.Instance.AddScore(10); AudioManager.Instance?.PlaySFX("correct"); }
+    else AudioManager.Instance?.PlaySFX("wrong");
+    index++;
+}
+
+public void OnNextButtonPressed() => ShowNext();
+
+void EndGame()
+{
+    GameManager.Instance.currentScore = correctCount * 10;
+    GameManager.Instance.GoToResults();
+}
+          void Start()
+{
+    int score = GameManager.Instance != null ? GameManager.Instance.currentScore : 0;
+    scoreText.text = $"Score: {score}";
+    detailText.text = $"Scene: {UnityEngine.SceneManagement.SceneManager.GetActiveScene().name}";
+}
+
+public void OnReplay()
+{
+    AudioManager.Instance?.PlaySFX("click");
+    GameManager.Instance.ReplayCurrentScene();
+}
+
+public void OnBackToMenu()
+{
+    AudioManager.Instance?.PlaySFX("click");
+    GameManager.Instance.LoadScene("MainMenu");
+}
+
+public void OnDownload()
+{
+    SaveManager.Instance.ExportCSV();
+}
+          void Awake()
+{
+    if (Instance == null) { Instance = this; DontDestroyOnLoad(gameObject); }
+    else { Destroy(gameObject); }
+}
+
+[Serializable]
+class ResultEntry { public string scene; public int score; public string timestamp; }
+
+void AppendResult(string scene, int score)
+{
+    var entry = new ResultEntry() { scene = scene, score = score, timestamp = DateTime.UtcNow.ToString("s") + "Z" };
+    var path = Path.Combine(Application.persistentDataPath, saveFileName);
+    // simple append as newline-separated JSON objects (lightweight)
+    File.AppendAllText(path, JsonUtility.ToJson(entry) + Environment.NewLine);
+}
+
+public void RecordResult(string scene, int score)
+{
+    AppendResult(scene, score);
+}
+
+public void ExportCSV()
+{
+    var csvPath = Path.Combine(Application.persistentDataPath, csvFileName);
+    // try to read existing JSON entries and convert to CSV
+    var jsonPath = Path.Combine(Application.persistentDataPath, saveFileName);
+    string[] lines = File.Exists(jsonPath) ? File.ReadAllLines(jsonPath) : new string[0];
+    using (var sw = new StreamWriter(csvPath, false))
+    {
+        sw.WriteLine("scene,score,timestamp");
+        foreach (var line in lines)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            try
+            {
+                var obj = JsonUtility.FromJson<ResultEntry>(line);
+                sw.WriteLine($"{obj.scene},{obj.score},{obj.timestamp}");
+            }
+            catch { }
+        }
+    }
